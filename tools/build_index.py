@@ -101,6 +101,36 @@ def carousel(id_=None, extra=None, etiqueta="Fotos del proyecto"):
 
 ESTADOS = {"terminado": "Terminado", "obra": "En obra", "licitacion": "En licitación", "curso": "En marcha", "planeacion": "En planeación"}
 
+# ─── datos abiertos (datos.html) ───────────────────────────────────────────
+# frentes en el orden de la página; "general" va primero y no tiene capítulo propio
+EJES_DATOS = ["general", "calidad", "inundaciones", "ecosistemas", "espacio-publico"]
+# la tarjeta de introducción de cada frente lleva el enlace a sus datos (si ya hay archivos)
+CARD_EJE = {"calidad-0": "calidad", "inundaciones-0": "inundaciones", "ecosistemas-0": "ecosistemas", "ecosistemas-4": "espacio-publico"}
+
+def archivos_datos():
+    """Líneas archivo1:, archivo2:… de ## datos -> [(eje, nombre, qué contiene, formato, href)]."""
+    sec = T.sec("datos")
+    claves = sorted((k for k in sec if re.match(r"^archivo\d+$", k)), key=lambda k: int(k[7:]))
+    out = []
+    for k in claves:
+        partes = [x.strip() for x in sec[k].split("|")]
+        if len(partes) != 5 or not all(partes):
+            raise TextosError('En "## datos", "%s:" debe ser "nombre | qué contiene | formato | archivo o enlace | frente".' % k)
+        nombre, desc, formato, href, eje = partes
+        if eje not in EJES_DATOS:
+            raise TextosError('En "## datos", "%s:" tiene el frente "%s"; usa uno de estos: %s.' % (k, eje, ", ".join(EJES_DATOS)))
+        if not re.match(r"^https?://", href) and not os.path.exists(os.path.join(ROOT, href)):
+            raise TextosError('En "## datos", "%s:" apunta a "%s", pero ese archivo no está en el repositorio.' % (k, href))
+        out.append((eje, nombre, desc, formato, href))
+    return out
+
+DATOS = archivos_datos()
+
+def enlace_datos(eje):
+    if not any(d[0] == eje for d in DATOS):
+        return ""
+    return '<a class="dt-link" href="datos.html#datos-%s">%s →</a>' % (eje, T.t("datos", "enlace_eje"))
+
 def card(id_):
     h = '<div class="card"><div class="tag">%s</div>' % T.t(id_, "etiqueta")
     est = T.raw(id_, "estado", requerido=False)
@@ -134,6 +164,8 @@ def card(id_):
     fuente = T.t(id_, "fuente", requerido=False)
     if fuente:
         h += '<div class="fuente">%s</div>' % fuente
+    if id_ in CARD_EJE:
+        h += enlace_datos(CARD_EJE[id_])
     return h + "</div>"
 
 def step(cam, frame_, card_html, bub="", **kw):
@@ -407,6 +439,7 @@ INDICE = [
     ("agua", "agua.html", "#6b6b6b"),
     ("proyecto", "proyecto.html", "#6b6b6b"),
     ("actores", "actores.html", "#6b6b6b"),
+    ("datos", "datos.html", "#6b6b6b"),
 ]
 # orden de lectura de las páginas de detalle
 SABER = [("historia", "historia.html"), ("agua", "agua.html"), ("proyecto", "proyecto.html"), ("actores", "actores.html")]
@@ -780,8 +813,31 @@ def profundiza():
 
 def fuentes():
     items = "".join("<li>%s</li>" % fmt(x) for x in T.lista("fuentes", "items"))
-    return ('<section class="s-fuentes" id="fuentes" data-nav="light"><div class="fu-in"><h2>%s</h2><ul>%s</ul><p class="fu-nota">%s</p></div></section>'
-            % (T.t("fuentes", "titulo"), items, T.t("fuentes", "nota")))
+    return ('<section class="s-fuentes" id="fuentes" data-nav="light"><div class="fu-in"><h2>%s</h2><ul>%s</ul><p class="fu-nota">%s</p>'
+            '<a class="fu-datos" href="datos.html">%s →</a></div></section>'
+            % (T.t("fuentes", "titulo"), items, T.t("fuentes", "nota"), T.t("datos", "enlace_fuentes")))
+
+def datos_section():
+    """Página datos.html: los archivos agrupados por frente. Sin archivos, solo el aviso de que vienen en camino."""
+    grupos = ""
+    for eje in EJES_DATOS:
+        filas = [d for d in DATOS if d[0] == eje]
+        if not filas:
+            continue
+        titulo = T.t("datos", "general") if eje == "general" else fmt(T.raw(eje, "banner").split("|", 1)[1].strip())
+        lis = ""
+        for _, nombre, desc, formato, href in filas:
+            externo = re.match(r"^https?://", href)
+            destino = attr(href) if externo else urllib.parse.quote(href, safe="/")
+            extra = ' target="_blank" rel="noopener"' if externo else " download"
+            lis += ('<li><div><b>%s</b><small>%s</small></div><span class="dt-f">%s</span><a href="%s"%s>%s</a></li>'
+                    % (fmt(nombre), fmt(desc), attr(formato), destino, extra, T.t("datos", "boton")))
+        grupos += '<div class="dt-g" id="datos-%s"><h2>%s</h2><ul>%s</ul></div>' % (eje, titulo, lis)
+    if not grupos:
+        grupos = '<p class="dt-pend">%s</p>' % T.t("datos", "pendiente")
+    return ('<section class="s-datos" id="datos" data-nav="light"><div class="sp-in"><span class="s-tag">%s</span><h1>%s</h1><p class="dt-intro">%s</p>'
+            '%s<p class="dt-aviso">%s</p></div></section>'
+            % (T.t("datos", "etiqueta"), T.t("datos", "titulo"), T.t("datos", "texto"), grupos, T.t("datos", "aviso")))
 
 def pie():
     return '<footer>%s<br>%s</footer>' % (T.t("sitio", "pie1"), T.t("sitio", "pie2"))
@@ -794,10 +850,10 @@ PLANTILLA = '''<!DOCTYPE html>
   <title>%(titulo)s</title>
   <meta name="description" content="%(descripcion)s" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/temas.css?v=47" />
-  <link rel="stylesheet" href="css/historia.css?v=47" />
-  <link rel="stylesheet" href="css/capitulos.css?v=47" />
-  <link rel="stylesheet" href="css/sistema.css?v=47" />
+  <link rel="stylesheet" href="css/temas.css?v=48" />
+  <link rel="stylesheet" href="css/historia.css?v=48" />
+  <link rel="stylesheet" href="css/capitulos.css?v=48" />
+  <link rel="stylesheet" href="css/sistema.css?v=48" />
 %(precarga)s
   <script>(function(){var h=document.documentElement;h.classList.add('js');try{var s=localStorage;if(s.getItem('rt-noche')==='1')h.dataset.theme='dark';if(s.getItem('rt-cvd')==='1')h.dataset.cvd='1'}catch(e){}})()</script>
 </head>
@@ -836,7 +892,7 @@ PLANTILLA = '''<!DOCTYPE html>
 %(contenido)s
 
 <script data-goatcounter="https://riotula.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script src="js/sitio.js?v=47"></script>
+<script src="js/sitio.js?v=48"></script>
 </body>
 </html>
 '''
@@ -883,12 +939,18 @@ def construir_historia():
     return PLANTILLA % comun(titulo=attr("Historia del río Tula · " + T.raw("sitio", "titulo")), logo_href="index.html",
                              idx_list=idx_list_otro, contenido=contenido, nav_links=nav_links("historia"))
 
+def construir_datos():
+    contenido = datos_section() + fin_pagina(T.t("datos", "volver")) + pie()
+    return PLANTILLA % comun(titulo=attr("Datos abiertos · " + T.raw("sitio", "titulo")), logo_href="index.html",
+                             idx_list=idx_list_otro, contenido=contenido, nav_links=nav_links("datos"))
+
 try:
     page = construir()
     page_historia = construir_historia()
     page_proyecto = construir_proyecto()
     page_actores = construir_actores()
     page_agua = construir_agua()
+    page_datos = construir_datos()
 except TextosError as e:
     sys.exit("\nERROR EN LOS TEXTOS: %s\n(index.html no se modificó.)\n" % e)
 
@@ -897,6 +959,7 @@ open(os.path.join(ROOT, "historia.html"), "w", encoding="utf-8").write(page_hist
 open(os.path.join(ROOT, "proyecto.html"), "w", encoding="utf-8").write(page_proyecto)
 open(os.path.join(ROOT, "actores.html"), "w", encoding="utf-8").write(page_actores)
 open(os.path.join(ROOT, "agua.html"), "w", encoding="utf-8").write(page_agua)
+open(os.path.join(ROOT, "datos.html"), "w", encoding="utf-8").write(page_datos)
 
 # ─── LEEME de fotos ────────────────────────────────────────────────────────
 rows = "\n".join("| `img/fotos/%s/1_<pie de foto>.jpg` |" % s for s in SECCIONES_FOTOS)

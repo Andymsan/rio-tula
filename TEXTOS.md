@@ -94,6 +94,10 @@ descripcion: Cómo llegó a esta condición
 titulo: Quiénes participan
 descripcion: Instituciones y comunidades
 
+## indice-datos  (página datos.html)
+titulo: Datos abiertos
+descripcion: Descarga la información del proyecto
+
 ## indice-participa  (5)
 titulo: Participa
 descripcion: Cómo sumarte al proyecto
@@ -490,6 +494,18 @@ estas_aqui: Estás aquí
 titulo: Fuentes y notas metodológicas
 items: **Caudales:** base de caudales del proyecto; promedios 2021-2024 de la temporada de secas (estiaje) y de lluvias. | **Inundaciones:** capacidad del río y caudal máximo registrado, Conagua. | **Inversión:** base de proyectos 2025-2026, Contralínea (16 jul 2026) y Ámbito. | **Accesibilidad a pie:** isócronas calculadas con OpenRouteService. | **Mapas:** capas SIG del proyecto; relieve sombreado calculado a partir del modelo digital de elevación SRTM.
 nota: Las cifras son promedios o valores máximos de los periodos indicados y pueden actualizarse conforme se publiquen nuevos datos.
+
+## datos  (página datos.html: archivos para descargar. Los archivos van en la carpeta descargas/. Cada uno en su propia línea archivo1:, archivo2:… así: nombre | qué contiene | formato | descargas/archivo.csv o enlace | frente. Frente: general, calidad, inundaciones, ecosistemas o espacio-publico. Cuando un frente tiene archivos, su tarjeta en "Los proyectos" muestra el enlace de descarga)
+etiqueta: Datos abiertos
+titulo: Los datos del proyecto, para quien los quiera usar
+texto: Aquí puedes descargar la información con la que se hicieron los mapas y las cifras de esta página.
+pendiente: Estamos preparando los primeros archivos. Muy pronto podrás descargarlos desde aquí.
+aviso: Si usas estos datos, menciona la fuente: Proyecto de Saneamiento y Restauración del Río Tula 2024-2030, Semarnat.
+general: Todo el proyecto
+boton: Descargar
+enlace_eje: Descarga los datos de este frente
+enlace_fuentes: Descarga los datos del proyecto
+volver: ← Volver al inicio
 
 ## solucion  (landing: un solo mapa; cada mensaje enciende todas sus capas)
 etiqueta: La solución
